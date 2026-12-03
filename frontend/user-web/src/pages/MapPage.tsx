@@ -4,8 +4,10 @@ import {
   Circle,
   MapContainer,
   Marker,
+  Polyline,
   Popup,
   TileLayer,
+  Tooltip,
   useMap
 } from "react-leaflet";
 import { Link } from "react-router-dom";
@@ -38,6 +40,16 @@ const userIcon = L.divIcon({
   iconSize: [20, 20],
   iconAnchor: [10, 10]
 });
+
+const myKhePoint: GeoPoint = { latitude: 16.0544, longitude: 108.2477 };
+const dragonBridgePoint: GeoPoint = { latitude: 16.0614, longitude: 108.2278 };
+const routePositions: [number, number][] = [
+  [myKhePoint.latitude, myKhePoint.longitude],
+  [dragonBridgePoint.latitude, dragonBridgePoint.longitude]
+];
+const routeDistanceKm = (
+  haversineDistanceMeters(myKhePoint, dragonBridgePoint) / 1000
+).toFixed(1);
 
 function createSilentWavUrl(): string {
   const sampleCount = 800;
@@ -91,19 +103,23 @@ function FitLocations({
   const map = useMap();
 
   useEffect(() => {
-    if (position || locations.length === 0) {
+    if (position) {
       return;
     }
 
-    if (locations.length === 1) {
-      map.setView([locations[0].latitude, locations[0].longitude], 13);
+    const points: [number, number][] = [
+      ...routePositions,
+      ...locations.map(
+        (location): [number, number] => [location.latitude, location.longitude]
+      )
+    ];
+
+    if (points.length === 1) {
+      map.setView(points[0], 13);
       return;
     }
 
-    map.fitBounds(
-      locations.map((location) => [location.latitude, location.longitude]),
-      { padding: [32, 32], maxZoom: 13 }
-    );
+    map.fitBounds(points, { padding: [32, 32], maxZoom: 13 });
   }, [locations, map, position]);
 
   return null;
@@ -407,6 +423,9 @@ export function MapPage() {
       <p className="eyebrow">{t("nav.map")}</p>
       <h1>{t("map.title")}</h1>
       <p>{t("map.description")}</p>
+      <p className="map-route-summary" role="status">
+        {t("map.routeDistance", { distance: routeDistanceKm })}
+      </p>
 
       <div className="map-toolbar">
         <p role="status">{t(gpsMessageKey)}</p>
@@ -434,6 +453,20 @@ export function MapPage() {
           />
           <FollowUserPosition position={position} />
           <FitLocations locations={mappedLocations} position={position} />
+          <Polyline
+            pathOptions={{ color: "#d94b3d", weight: 5 }}
+            positions={routePositions}
+          >
+            <Tooltip direction="center" permanent>
+              {t("map.routeDistance", { distance: routeDistanceKm })}
+            </Tooltip>
+          </Polyline>
+          <Marker icon={poiIcon} position={routePositions[0]}>
+            <Popup>Bãi biển Mỹ Khê</Popup>
+          </Marker>
+          <Marker icon={poiIcon} position={routePositions[1]}>
+            <Popup>Cầu Rồng, Đà Nẵng</Popup>
+          </Marker>
           {mappedLocations.map((location) => (
             <Fragment key={location.id}>
               <Circle

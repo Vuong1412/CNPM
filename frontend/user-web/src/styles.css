@@ -1063,6 +1063,11 @@ main {
   color: var(--muted);
 }
 
+.map-route-summary {
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+
 .map-frame {
   position: relative;
   z-index: 0;
